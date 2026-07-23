@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MINT//TRADING//SIM — Paper Trading Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #07090f;
+    --bg2: #0c1018;
+    --bg3: #111826;
+    --border: #1a2535;
+    --border2: #0f1a28;
+    --green: #00ff88;
+    --green2: #00cc66;
+    --red: #ff4455;
+    --red2: #cc3344;
+    --blue: #00cfff;
+    --yellow: #ffd54f;
+    --orange: #ff9a3c;
+    --text: #b8cce0;
+    --muted: #3a5070;
+    --muted2: #253545;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-display: 'Orbitron', monospace;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px);
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--muted2); border-radius: 2px; }
+
+  .app { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+  /* ── NEWS BANNER ── */
+  #newsBanner {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 500;
+    animation: slideDown 0.5s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes slideDown {
+    from { transform: translateY(-100%); opacity: 0; }
+    to   { transform: translateY(0);     opacity: 1; }
+  }
+  .news-banner-inner {
+    margin: 12px 20px;
+    padding: 16px 22px;
+    border-radius: 10px;
+    border: 1px solid;
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    box-shadow: 0 4px 40px rgba(0,0,0,0.6);
+  }
+  .news-banner-inner.positive {
+    background: rgba(0,30,15,0.95);
+    border-color: var(--green2);
+    box-shadow: 0 4px 40px rgba(0,255,136,0.2);
+  }
+  .news-banner-inner.negative {
+    background: rgba(30,0,8,0.95);
+    border-color: var(--red2);
+    box-shadow: 0 4px 40px rgba(255,68,85,0.2);
+  }
+  .news-icon { font-size: 26px; flex-shrink: 0; margin-top: 2px; }
+  .news-body { flex: 1; }
+  .news-label {
+    font-size: 9px;
+    letter-spacing: 4px;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .news-label.positive { color: var(--green); }
+  .news-label.negative { color: var(--red); }
+  .news-ticker-badge {
+    font-family: var(--font-display);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+  .positive .news-ticker-badge { background: rgba(0,255,136,0.15); color: var(--green); border: 1px solid var(--green2); }
+  .negative .news-ticker-badge { background: rgba(255,68,85,0.15); color: var(--red); border: 1px solid var(--red2); }
+  .news-headline {
+    font-size: 14px;
+    color: #e0eeff;
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+  .news-impact {
+    font-size: 11px;
+    font-family: var(--font-display);
+  }
+  .positive .news-impact { color: var(--green); }
+  .negative .news-impact { color: var(--red); }
+  .news-dismiss {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px;
+    flex-shrink: 0;
+    transition: color 0.2s;
+  }
+  .news-dismiss:hover { color: var(--text); }
+  .news-timer-bar {
+    height: 2px;
+    border-radius: 2px;
+    margin-top: 8px;
+    transform-origin: left;
+    animation: shrinkBar 8s linear forwards;
+  }
+  .positive .news-timer-bar { background: var(--green2); }
+  .negative .news-timer-bar { background: var(--red2); }
+  @keyframes shrinkBar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+  /* ── NEWS COUNTDOWN ── */
+  .news-countdown-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+  }
+  .news-countdown-strip .countdown-val {
+    font-family: var(--font-display);
+    font-size: 13px;
+    color: var(--orange);
+    min-width: 32px;
+  }
+  .countdown-progress {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .countdown-fill {
+    height: 100%;
+    background: var(--orange);
+    border-radius: 2px;
+    transition: width 1s linear;
+    box-shadow: 0 0 6px var(--orange);
+  }
+
+  /* ── HEADER ── */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+    animation: fadeDown 0.5s ease;
+  }
+  .logo-title {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 900;
+    color: var(--green);
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px rgba(0,255,136,0.4);
+  }
+  .logo-sub { font-size: 10px; color: var(--muted); letter-spacing: 4px; margin-top: 4px; }
+  .header-stats { text-align: right; }
+  .nw-label { font-size: 11px; color: var(--muted); letter-spacing: 2px; }
+  .nw-value { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--green); transition: color 0.4s; }
+  .nw-pnl { font-size: 13px; color: var(--green2); transition: color 0.3s; }
+  .nw-pnl.negative { color: var(--red2); }
+
+  /* ── GRID ── */
+  .grid { display: grid; grid-template-columns: 1fr 310px; gap: 20px; }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+
+  /* ── PANEL ── */
+  .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; animation: fadeUp 0.5s ease; }
+  .panel-header { padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 10px; color: var(--muted); letter-spacing: 3px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: pulse 2s infinite; }
+
+  /* ── SPEED INDICATOR ── */
+  .speed-badge {
+    margin-left: auto;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  /* ── STOCK ROWS ── */
+  .stock-row {
+    display: grid;
+    grid-template-columns: 65px 1fr 130px 95px 80px;
+    align-items: center;
+    padding: 12px 16px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border2);
+    border-left: 2px solid transparent;
+    transition: background 0.15s, border-color 0.15s;
+    gap: 8px;
+  }
+  .stock-row:hover { background: rgba(0,207,255,0.03); }
+  .stock-row.selected { background: #0f1e35; border-left-color: var(--green); }
+  .stock-row.flash-up { background: rgba(0,255,136,0.06) !important; }
+  .stock-row.flash-down { background: rgba(255,68,85,0.06) !important; }
+  .stock-row.news-pump { background: rgba(0,255,136,0.12) !important; border-left-color: var(--green) !important; }
+  .stock-row.news-dump { background: rgba(255,68,85,0.12) !important; border-left-color: var(--red) !important; }
+
+  .ticker { color: var(--blue); font-weight: bold; font-size: 14px; }
+  .sname { color: var(--muted); font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  canvas.sparkline { display: block; }
+  .price { font-size: 15px; font-weight: bold; text-align: right; transition: color 0.3s; font-family: var(--font-display); }
+  .price.up { color: var(--green) !important; }
+  .price.down { color: var(--red) !important; }
+  .price.neutral { color: var(--text); }
+  .chg { text-align: right; font-size: 11px; }
+  .chg.up { color: var(--green2); }
+  .chg.down { color: var(--red2); }
+
+  /* ── TRADE PANEL ── */
+  .trade-panel { padding: 20px; }
+  .trade-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+  .field { flex: 1; min-width: 100px; }
+  .field label { display: block; font-size: 10px; color: var(--muted); letter-spacing: 2px; margin-bottom: 6px; }
+  .field input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 14px; border-radius: 6px;
+    font-size: 16px; font-family: var(--font-mono); outline: none; transition: border-color 0.2s;
+  }
+  .field input:focus { border-color: var(--blue); }
+  .est-cost { padding: 10px 0; font-size: 16px; color: var(--yellow); font-family: var(--font-display); }
+  .btn {
+    padding: 10px 26px; border-radius: 6px; cursor: pointer;
+    font-family: var(--font-display); font-size: 12px; font-weight: 700;
+    letter-spacing: 2px; border: 1px solid; transition: transform 0.1s, box-shadow 0.2s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-buy { background: linear-gradient(135deg,#003d1f,#006633); color: var(--green); border-color: var(--green2); box-shadow: 0 0 12px rgba(0,255,136,0.15); }
+  .btn-buy:hover { box-shadow: 0 0 20px rgba(0,255,136,0.3); }
+  .btn-sell { background: linear-gradient(135deg,#3d0010,#660022); color: #ff8899; border-color: var(--red2); box-shadow: 0 0 12px rgba(255,68,85,0.15); }
+  .btn-sell:hover { box-shadow: 0 0 20px rgba(255,68,85,0.3); }
+  .trade-meta { margin-top: 12px; font-size: 11px; color: var(--muted); }
+  .trade-meta span { color: var(--text); }
+  .trade-meta .held { color: var(--blue); }
+
+  /* ── HOLDINGS ── */
+  .holding-row { display: flex; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--border2); font-size: 13px; }
+  .holding-ticker { color: var(--blue); font-weight: bold; }
+  .holding-shares { color: var(--muted); font-size: 10px; margin-top: 2px; }
+  .holding-val { text-align: right; }
+  .holding-pnl { font-size: 10px; margin-top: 2px; }
+  .holding-pnl.up { color: var(--green2); }
+  .holding-pnl.down { color: var(--red2); }
+  .empty-msg { padding: 20px; color: var(--muted2); font-size: 11px; text-align: center; }
+
+  /* ── LOG ── */
+  .log-wrap { height: 200px; overflow-y: auto; }
+  .log-entry { padding: 5px 16px; font-size: 11px; border-bottom: 1px solid rgba(0,0,0,0.3); }
+  .log-entry.buy { color: var(--green2); }
+  .log-entry.sell { color: var(--yellow); }
+  .log-entry.error { color: var(--red2); }
+  .log-entry.news-pos { color: var(--orange); }
+  .log-entry.news-neg { color: #ff7a9a; }
+  .log-time { color: var(--muted2); margin-right: 8px; }
+  .log-empty { padding: 12px 16px; color: var(--muted2); font-size: 11px; }
+
+  /* ── RESET ── */
+  .btn-reset {
+    margin: 0 16px 14px; padding: 7px 14px; border-radius: 5px; cursor: pointer;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 2px;
+    background: transparent; color: var(--muted); border: 1px solid var(--border);
+    transition: color 0.2s, border-color 0.2s;
+  }
+  .btn-reset:hover { color: var(--red2); border-color: var(--red2); }
+
+  /* ── HELP TIP ── */
+  .help-tip {
+    background: rgba(0,207,255,0.05);
+    border: 1px solid rgba(0,207,255,0.15);
+    border-radius: 6px;
+    padding: 10px 14px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    line-height: 1.6;
+    margin: 0 16px 14px;
+  }
+  .help-tip strong { color: var(--blue); }
+
+  /* ── GAME TIMER BAR ── */
+  .game-timer-strip {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+    transition: border-color 0.3s;
+  }
+  .game-timer-strip.warning { border-color: var(--red2); }
+  .game-timer-strip.warning .game-timer-label { color: var(--red); }
+  .game-timer-label { letter-spacing: 2px; transition: color 0.3s; }
+  .game-timer-val {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--blue);
+    min-width: 58px;
+    transition: color 0.3s;
+  }
+  .game-timer-val.warning { color: var(--red); animation: timerPulse 0.6s infinite; }
+  @keyframes timerPulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  .game-timer-progress {
+    flex: 1;
+    height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .game-timer-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s linear, background 0.5s;
+    background: var(--blue);
+    box-shadow: 0 0 8px var(--blue);
+  }
+  .game-timer-fill.warning { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+  /* ── END GAME OVERLAY ── */
+  #endOverlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: rgba(7,9,15,0.92);
+    backdrop-filter: blur(8px);
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.6s ease;
+  }
+  #endOverlay.active { display: flex; }
+  @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+  .end-card {
+    background: var(--bg2);
+    border-radius: 16px;
+    padding: 48px 52px;
+    text-align: center;
+    max-width: 480px;
+    width: 90%;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 80px rgba(0,0,0,0.8);
+    animation: cardPop 0.5s cubic-bezier(0.16,1,0.3,1);
+    position: relative;
+    overflow: hidden;
+  }
+  .end-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(0,207,255,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  @keyframes cardPop {
+    from { transform: scale(0.85) translateY(20px); opacity: 0; }
+    to   { transform: scale(1)    translateY(0);    opacity: 1; }
+  }
+  .end-icon { font-size: 56px; margin-bottom: 12px; display: block; }
+  .end-title {
+    font-family: var(--font-display);
+    font-size: 13px;
+    letter-spacing: 5px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .end-result {
+    font-family: var(--font-display);
+    font-size: 42px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+    line-height: 1;
+  }
+  .end-result.profit { color: var(--green); text-shadow: 0 0 30px rgba(0,255,136,0.4); }
+  .end-result.loss   { color: var(--red);   text-shadow: 0 0 30px rgba(255,68,85,0.4); }
+  .end-pct {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 24px;
+  }
+  .end-pct.profit { color: var(--green2); }
+  .end-pct.loss   { color: var(--red2); }
+  .end-divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 20px 0;
+  }
+  .end-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 28px;
+    text-align: left;
+  }
+  .end-stat-label { font-size: 9px; color: var(--muted); letter-spacing: 2px; margin-bottom: 4px; }
+  .end-stat-val { font-family: var(--font-display); font-size: 14px; color: var(--text); }
+  .end-verdict {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 28px;
+    line-height: 1.7;
+    letter-spacing: 1px;
+  }
+  .btn-play-again {
+    padding: 14px 40px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    border: 1px solid var(--green2);
+    background: linear-gradient(135deg, #003d1f, #006633);
+    color: var(--green);
+    box-shadow: 0 0 20px rgba(0,255,136,0.2);
+    transition: box-shadow 0.2s, transform 0.1s;
+  }
+  .btn-play-again:hover { box-shadow: 0 0 35px rgba(0,255,136,0.4); }
+  .btn-play-again:active { transform: scale(0.97); }
+
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-12px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes fadeUp   { from { opacity:0; transform:translateY( 12px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes pulse    { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+</style>
+</head>
+<body>
+
+<!-- End Game Overlay -->
+<div id="endOverlay">
+  <div class="end-card">
+    <span class="end-icon" id="endIcon">🏆</span>
+    <div class="end-title">SESSION COMPLETE · 10 MINUTES</div>
+    <div class="end-result profit" id="endResult">$12,340.00</div>
+    <div class="end-pct profit" id="endPct">+23.40%</div>
+    <hr class="end-divider">
+    <div class="end-stats">
+      <div>
+        <div class="end-stat-label">STARTING CAPITAL</div>
+        <div class="end-stat-val">$10,000.00</div>
+      </div>
+      <div>
+        <div class="end-stat-label">FINAL NET WORTH</div>
+        <div class="end-stat-val" id="endFinalVal">$12,340.00</div>
+      </div>
+      <div>
+        <div class="end-stat-label">PROFIT / LOSS</div>
+        <div class="end-stat-val" id="endPnlVal">+$2,340.00</div>
+      </div>
+      <div>
+        <div class="end-stat-label">TOTAL TRADES</div>
+        <div class="end-stat-val" id="endTrades">0</div>
+      </div>
+    </div>
+    <div class="end-verdict" id="endVerdict">Great session! You outperformed the market.</div>
+    <button class="btn-play-again" onclick="resetGame()">↺ PLAY AGAIN</button>
+  </div>
+</div>
+
+<!-- News Banner -->
+<div id="newsBanner">
+  <div class="news-banner-inner" id="newsBannerInner">
+    <div class="news-icon" id="newsIcon">📰</div>
+    <div class="news-body">
+      <div class="news-label" id="newsLabel">
+        BREAKING NEWS · <span class="news-ticker-badge" id="newsTickerBadge">AAPL</span>
+      </div>
+      <div class="news-headline" id="newsHeadline">Headline here</div>
+      <div class="news-impact" id="newsImpact">↑ +15% PRICE IMPACT</div>
+      <div class="news-timer-bar" id="newsTimerBar"></div>
+    </div>
+    <button class="news-dismiss" onclick="dismissNews()">✕</button>
+  </div>
+</div>
+
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="logo-title">MINT//TRADING//SIM</div>
+      <div class="logo-sub">PAPER TRADING TERMINAL v2.0</div>
+    </div>
+    <div class="header-stats">
+      <div class="nw-label">NET WORTH</div>
+      <div class="nw-value" id="netWorth">$10,000.00</div>
+      <div class="nw-pnl" id="pnl">+$0.00 (0.00%)</div>
+    </div>
+  </div>
+
+  <!-- Game timer -->
+  <div class="game-timer-strip" id="gameTimerStrip">
+    <span class="game-timer-label" id="gameTimerLabel">⏱ SESSION TIME</span>
+    <span class="game-timer-val" id="gameTimerVal">10:00</span>
+    <div class="game-timer-progress"><div class="game-timer-fill" id="gameTimerFill" style="width:100%"></div></div>
+  </div>
+
+  <!-- News countdown -->
+  <div class="news-countdown-strip">
+    <span>⚡ NEXT BULLETIN IN</span>
+    <span class="countdown-val" id="countdownVal">60s</span>
+    <div class="countdown-progress"><div class="countdown-fill" id="countdownFill" style="width:100%"></div></div>
+    <span>WATCH FOR OPPORTUNITIES</span>
+  </div>
+
+  <div class="grid">
+    <!-- Left Column -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <!-- Market Table -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="dot"></div>
+          MARKET · LIVE FEED
+          <span class="speed-badge">UPDATE: 3s</span>
+        </div>
+        <div id="stockTable"></div>
+      </div>
+
+      <!-- Trade Panel -->
+      <div class="panel">
+        <div class="panel-header">⚡ EXECUTE ORDER · <span id="tradeLabel" style="color:var(--blue)">AAPL</span></div>
+        <div class="trade-panel">
+          <div class="trade-row">
+            <div class="field">
+              <label>QUANTITY</label>
+              <input type="number" id="qtyInput" value="1" min="1">
+            </div>
+            <div class="field">
+              <label>EST. TOTAL</label>
+              <div class="est-cost" id="estCost">$178.50</div>
+            </div>
+            <button class="btn btn-buy" onclick="executeTrade('buy')">BUY</button>
+            <button class="btn btn-sell" onclick="executeTrade('sell')">SELL</button>
+          </div>
+          <div class="trade-meta">
+            Cash: <span id="cashDisplay">$10,000.00</span>
+            &nbsp;·&nbsp;
+            <span id="selectedTicker">AAPL</span> held: <span class="held" id="heldDisplay">0 shares</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column -->
+    <div style="display:flex;flex-direction:column;gap:20px;">
+
+      <!-- Holdings -->
+      <div class="panel">
+        <div class="panel-header">📊 HOLDINGS</div>
+        <div id="holdingsPanel"><div class="empty-msg">No positions yet</div></div>
+      </div>
+
+      <!-- Log -->
+      <div class="panel">
+        <div class="panel-header">📋 ACTIVITY LOG</div>
+        <div class="log-wrap" id="logPanel">
+          <div class="log-empty">Awaiting trades...</div>
+        </div>
+        <div class="help-tip">
+          <strong>TIP:</strong> News bulletins fire every 60s and move a stock ±8–20%. 
+          Watch the countdown above — buy before good news, sell before bad!
+        </div>
+        <button class="btn-reset" onclick="resetGame()">↺ RESET ACCOUNT</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+const STOCKS = [
+  { ticker: 'AAPL', name: 'Apple Inc.',     price: 178.50 },
+  { ticker: 'TSLA', name: 'Tesla Inc.',     price: 242.00 },
+  { ticker: 'NVDA', name: 'NVIDIA Corp.',   price: 875.00 },
+  { ticker: 'MSFT', name: 'Microsoft',      price: 415.00 },
+  { ticker: 'AMZN', name: 'Amazon',         price: 192.00 },
+  { ticker: 'META', name: 'Meta Platforms', price: 520.00 },
+  { ticker: 'GOOG', name: 'Alphabet Inc.',  price: 175.00 },
+];
+
+// News events pool — each has a headline, direction, impact range
+const NEWS_EVENTS = {
+  AAPL: [
+    { h: 'Apple unveils AI-powered iPhone with record pre-orders, analysts raise targets', d: 1 },
+    { h: 'Apple warns of supply chain disruption; iPhone shipments could fall 20% this quarter', d: -1 },
+    { h: 'Apple wins landmark antitrust ruling, App Store monopoly concerns dismissed', d: 1 },
+    { h: 'EU regulators slap Apple with €3B fine over anti-competitive practices', d: -1 },
+    { h: 'Apple announces surprise $110B share buyback programme', d: 1 },
+    { h: 'Report: Apple to delay Vision Pro 2 release by 18 months due to production issues', d: -1 },
+  ],
+  TSLA: [
+    { h: 'Tesla Cybertruck demand surges; factory running at 150% capacity to meet orders', d: 1 },
+    { h: 'NHTSA launches probe into Tesla Autopilot after string of highway accidents', d: -1 },
+    { h: 'Tesla enters $25B deal to supply EVs to three major European governments', d: 1 },
+    { h: 'Elon Musk sells $4B in Tesla shares; insiders follow with heavy divestment', d: -1 },
+    { h: 'Tesla\'s new $25,000 budget EV receives 2 million pre-orders in 48 hours', d: 1 },
+    { h: 'Tesla misses delivery targets by 30%; Q3 earnings guidance slashed', d: -1 },
+  ],
+  NVDA: [
+    { h: 'NVIDIA\'s Blackwell AI chip demand outstrips supply by 10x — Microsoft doubles order', d: 1 },
+    { h: 'US bans NVIDIA chip exports to China; $8B revenue at risk', d: -1 },
+    { h: 'NVIDIA announces record quarterly earnings, raises full-year guidance by 40%', d: 1 },
+    { h: 'AMD launches rival AI chip at 40% lower cost; analysts warn of NVIDIA market share loss', d: -1 },
+    { h: 'Meta and Google sign 5-year $60B NVIDIA GPU supply agreements', d: 1 },
+    { h: 'NVIDIA faces antitrust investigation over alleged AI chip market monopoly', d: -1 },
+  ],
+  MSFT: [
+    { h: 'Microsoft Azure AI revenue triples; cloud division now largest globally', d: 1 },
+    { h: 'Major Microsoft Azure outage affects 40% of global enterprise customers', d: -1 },
+    { h: 'Microsoft\'s Copilot AI reaches 100 million paid subscribers in record time', d: 1 },
+    { h: 'Regulator blocks Microsoft\'s $75B acquisition; shares fall on growth concerns', d: -1 },
+    { h: 'Microsoft wins $21B US Army cloud contract extension', d: 1 },
+    { h: 'Critical security vulnerability found in Windows; millions of devices at risk', d: -1 },
+  ],
+  AMZN: [
+    { h: 'Amazon AWS signs landmark AI infrastructure deal worth $35B with Saudi Arabia', d: 1 },
+    { h: 'FTC files sweeping antitrust lawsuit seeking to break up Amazon marketplace', d: -1 },
+    { h: 'Amazon Prime membership hits 300 million; same-day delivery now in 200 cities', d: 1 },
+    { h: 'Amazon warehouse strike spreads globally; holiday fulfilment severely threatened', d: -1 },
+    { h: 'Amazon pharmacy launches; disrupts $400B prescription drug market', d: 1 },
+    { h: 'Amazon Prime Video loses 15M subscribers after major content deal collapses', d: -1 },
+  ],
+  META: [
+    { h: 'Meta\'s AR glasses sell out in hours; analysts call it "the next iPhone moment"', d: 1 },
+    { h: 'Whistleblower reveals Meta knowingly amplified harmful content to teens', d: -1 },
+    { h: 'Meta AI assistant surpasses 1 billion monthly users, monetisation begins', d: 1 },
+    { h: 'Congress passes new social media law that could force Facebook to shut down in US', d: -1 },
+    { h: 'Meta Horizon Worlds hits 50M daily users; virtual advertising revenue soars', d: 1 },
+    { h: 'Advertisers boycott Meta after brand safety scandal; $6B revenue at risk', d: -1 },
+  ],
+  GOOG: [
+    { h: 'Google Gemini Ultra beats GPT-5 on all benchmarks; enterprise adoption surges', d: 1 },
+    { h: 'Judge rules Google Search is an illegal monopoly; breakup order imminent', d: -1 },
+    { h: 'Google wins $15B DoD contract for cloud and AI services', d: 1 },
+    { h: 'Google Search market share falls below 80% for first time as AI rivals surge', d: -1 },
+    { h: 'YouTube announces ad-free subscription; subscriber numbers shatter records', d: 1 },
+    { h: 'Google Workspace suffers global outage lasting 11 hours; enterprise clients furious', d: -1 },
+  ],
+};
+
+const HISTORY_LEN = 80;
+let prices = {};
+let history = {};
+let openPrices = {};
+let avgCost = {};       // average cost per ticker
+let portfolio = {};
+let cash = 10000;
+let selected = 'AAPL';
+let logEntries = [];
+
+// Countdown state
+const NEWS_INTERVAL = 60; // seconds
+let newsCountdown = NEWS_INTERVAL;
+let newsTimerHandle = null;
+let bannerDismissHandle = null;
+
+// ── Game timer ──
+const GAME_DURATION = 600; // 10 minutes in seconds
+let gameSecondsLeft = GAME_DURATION;
+let gameTimerHandle = null;
+let gameOver = false;
+let tradeCount = 0;
+
+STOCKS.forEach(s => {
+  prices[s.ticker] = s.price;
+  openPrices[s.ticker] = s.price;
+  history[s.ticker] = [s.price];
+});
+
+function nextPrice(p, extraBias = 0) {
+  const vol = p * 0.008; // gentler volatility
+  const change = (Math.random() - 0.49 + extraBias) * vol;
+  return Math.max(0.5, parseFloat((p + change).toFixed(2)));
+}
+
+function fmt(n) {
+  return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// ── Sparkline ──
+function drawSparkline(canvas, data) {
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  if (data.length < 2) return;
+  const min = Math.min(...data);
+  const max = Math.max(...data);
+  const range = max - min || 0.01;
+  const trend = data[data.length - 1] >= data[0];
+  ctx.strokeStyle = trend ? '#00ff88' : '#ff4455';
+  ctx.lineWidth = 1.5;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = (i / (data.length - 1)) * W;
+    const y = H - ((v - min) / range) * (H - 4) - 2;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+}
+
+// ── Render table ──
+function renderTable() {
+  const el = document.getElementById('stockTable');
+  el.innerHTML = '';
+  STOCKS.forEach(s => {
+    const price = prices[s.ticker];
+    const open = openPrices[s.ticker];
+    const chg = price - open;
+    const chgPct = ((chg / open) * 100).toFixed(2);
+    const isSelected = selected === s.ticker;
+    const row = document.createElement('div');
+    row.className = 'stock-row' + (isSelected ? ' selected' : '');
+    row.id = 'row-' + s.ticker;
+    row.onclick = () => { selected = s.ticker; renderTable(); updateTradePanel(); };
+    row.innerHTML = `
+      <div>
+        <div class="ticker">${s.ticker}</div>
+        <div class="sname">${s.name}</div>
+      </div>
+      <div></div>
+      <canvas class="sparkline" id="spark-${s.ticker}" width="120" height="38"></canvas>
+      <div class="price neutral" id="price-${s.ticker}">$${fmt(price)}</div>
+      <div class="chg ${chg >= 0 ? 'up' : 'down'}" id="chg-${s.ticker}">${chg >= 0 ? '▲' : '▼'} ${Math.abs(chgPct)}%</div>
+    `;
+    el.appendChild(row);
+    setTimeout(() => drawSparkline(document.getElementById('spark-' + s.ticker), history[s.ticker]), 0);
+  });
+}
+
+function updateTradePanel() {
+  const price = prices[selected];
+  const qty = parseInt(document.getElementById('qtyInput').value) || 1;
+  document.getElementById('tradeLabel').textContent = selected;
+  document.getElementById('selectedTicker').textContent = selected;
+  document.getElementById('estCost').textContent = '$' + fmt(price * qty);
+  document.getElementById('cashDisplay').textContent = '$' + fmt(cash);
+  document.getElementById('heldDisplay').textContent = (portfolio[selected] || 0) + ' shares';
+}
+
+function renderHoldings() {
+  const el = document.getElementById('holdingsPanel');
+  const keys = Object.keys(portfolio);
+  if (keys.length === 0) { el.innerHTML = '<div class="empty-msg">No positions yet</div>'; return; }
+  el.innerHTML = keys.map(ticker => {
+    const shares = portfolio[ticker];
+    const val = prices[ticker] * shares;
+    const cost = (avgCost[ticker] || prices[ticker]) * shares;
+    const pnlAmt = val - cost;
+    const pnlPct = ((pnlAmt / cost) * 100).toFixed(1);
+    const pnlClass = pnlAmt >= 0 ? 'up' : 'down';
+    return `<div class="holding-row">
+      <div>
+        <div class="holding-ticker">${ticker}</div>
+        <div class="holding-shares">${shares} shares</div>
+      </div>
+      <div class="holding-val">
+        <div>$${fmt(val)}</div>
+        <div class="holding-pnl ${pnlClass}">${pnlAmt >= 0 ? '▲' : '▼'} $${fmt(Math.abs(pnlAmt))} (${pnlPct}%)</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderLog() {
+  const el = document.getElementById('logPanel');
+  if (logEntries.length === 0) { el.innerHTML = '<div class="log-empty">Awaiting trades...</div>'; return; }
+  el.innerHTML = [...logEntries].reverse().map(e =>
+    `<div class="log-entry ${e.type}"><span class="log-time">${e.time}</span>${e.msg}</div>`
+  ).join('');
+}
+
+function addLog(msg, type) {
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  logEntries = [...logEntries.slice(-49), { msg, type, time }];
+  renderLog();
+}
+
+function updateNetWorth() {
+  let total = cash;
+  Object.entries(portfolio).forEach(([t, s]) => total += (prices[t] || 0) * s);
+  total = parseFloat(total.toFixed(2));
+  const pnl = total - 10000;
+  const pct = ((pnl / 10000) * 100).toFixed(2);
+  document.getElementById('netWorth').textContent = '$' + fmt(total);
+  const pnlEl = document.getElementById('pnl');
+  pnlEl.textContent = (pnl >= 0 ? '+' : '') + '$' + fmt(pnl) + ' (' + pct + '%)';
+  pnlEl.className = 'nw-pnl' + (pnl < 0 ? ' negative' : '');
+  document.getElementById('netWorth').style.color = pnl < 0 ? 'var(--red)' : 'var(--green)';
+}
+
+function executeTrade(type) {
+  if (gameOver) return;
+  const qty = parseInt(document.getElementById('qtyInput').value) || 1;
+  const price = prices[selected];
+  if (type === 'buy') {
+    const cost = price * qty;
+    if (cost > cash) { addLog(`❌ Insufficient funds for ${qty}× ${selected}`, 'error'); return; }
+    cash = parseFloat((cash - cost).toFixed(2));
+    const prev = portfolio[selected] || 0;
+    const prevCost = avgCost[selected] || 0;
+    portfolio[selected] = prev + qty;
+    avgCost[selected] = ((prevCost * prev) + (price * qty)) / portfolio[selected];
+    addLog(`✅ Bought ${qty}× ${selected} @ $${fmt(price)}`, 'buy');
+    tradeCount++;
+  } else {
+    const held = portfolio[selected] || 0;
+    if (held < qty) { addLog(`❌ Only ${held} shares of ${selected} held`, 'error'); return; }
+    cash = parseFloat((cash + price * qty).toFixed(2));
+    portfolio[selected] -= qty;
+    if (portfolio[selected] === 0) { delete portfolio[selected]; delete avgCost[selected]; }
+    addLog(`💰 Sold ${qty}× ${selected} @ $${fmt(price)}`, 'sell');
+    tradeCount++;
+  }
+  updateTradePanel();
+  renderHoldings();
+  updateNetWorth();
+}
+
+// ── News system ──
+let activeNewsTicker = null;
+let newsBias = {}; // ticker -> lingering bias steps
+
+function fireNewsEvent() {
+  const tickers = STOCKS.map(s => s.ticker);
+  const ticker = tickers[Math.floor(Math.random() * tickers.length)];
+  const pool = NEWS_EVENTS[ticker];
+  const event = pool[Math.floor(Math.random() * pool.length)];
+  const direction = event.d;
+  const impactPct = 8 + Math.random() * 12; // 8–20%
+  const impactFmt = impactPct.toFixed(1);
+
+  // Apply immediate price spike
+  const oldPrice = prices[ticker];
+  const newPrice = parseFloat((oldPrice * (1 + direction * impactPct / 100)).toFixed(2));
+  prices[ticker] = newPrice;
+  const h = history[ticker];
+  h.push(newPrice);
+  if (h.length > HISTORY_LEN) h.shift();
+
+  // Linger: keep gentle bias for next ~10 ticks
+  newsBias[ticker] = { bias: direction * 0.3, steps: 10 };
+
+  activeNewsTicker = ticker;
+
+  // Show banner
+  const banner = document.getElementById('newsBanner');
+  const inner = document.getElementById('newsBannerInner');
+  const isPositive = direction === 1;
+  inner.className = 'news-banner-inner ' + (isPositive ? 'positive' : 'negative');
+  document.getElementById('newsIcon').textContent = isPositive ? '🚀' : '📉';
+  document.getElementById('newsLabel').className = 'news-label ' + (isPositive ? 'positive' : 'negative');
+  document.getElementById('newsTickerBadge').textContent = ticker;
+  document.getElementById('newsHeadline').textContent = event.h;
+  document.getElementById('newsImpact').textContent = (isPositive ? '↑ +' : '↓ −') + impactFmt + '% PRICE IMPACT';
+
+  // Re-trigger timer bar animation
+  const bar = document.getElementById('newsTimerBar');
+  bar.style.animation = 'none';
+  bar.offsetHeight; // reflow
+  bar.style.animation = 'shrinkBar 8s linear forwards';
+
+  banner.style.display = 'block';
+  document.body.style.paddingTop = '90px';
+
+  // Flash the affected row
+  const row = document.getElementById('row-' + ticker);
+  if (row) {
+    row.classList.add(isPositive ? 'news-pump' : 'news-dump');
+    setTimeout(() => { row.classList.remove('news-pump', 'news-dump'); }, 4000);
+  }
+
+  // Log it
+  addLog(`📰 NEWS: ${ticker} ${isPositive ? '▲' : '▼'} ${impactFmt}% — ${event.h.substring(0, 55)}...`, isPositive ? 'news-pos' : 'news-neg');
+
+  // Auto-dismiss after 8s
+  clearTimeout(bannerDismissHandle);
+  bannerDismissHandle = setTimeout(dismissNews, 8000);
+
+  // Update displays
+  renderTable();
+  updateTradePanel();
+  renderHoldings();
+  updateNetWorth();
+}
+
+function dismissNews() {
+  document.getElementById('newsBanner').style.display = 'none';
+  document.body.style.paddingTop = '0';
+  clearTimeout(bannerDismissHandle);
+}
+
+// ── Countdown ──
+function startCountdown() {
+  newsCountdown = NEWS_INTERVAL;
+  updateCountdownUI();
+  clearInterval(newsTimerHandle);
+  newsTimerHandle = setInterval(() => {
+    newsCountdown--;
+    updateCountdownUI();
+    if (newsCountdown <= 0) {
+      fireNewsEvent();
+      newsCountdown = NEWS_INTERVAL;
+    }
+  }, 1000);
+}
+
+function updateCountdownUI() {
+  document.getElementById('countdownVal').textContent = newsCountdown + 's';
+  const pct = (newsCountdown / NEWS_INTERVAL) * 100;
+  document.getElementById('countdownFill').style.width = pct + '%';
+}
+
+// ── Market tick (every 3s) ──
+function tick() {
+  const prevPrices = { ...prices };
+  STOCKS.forEach(s => {
+    const bias = newsBias[s.ticker] ? newsBias[s.ticker].bias : 0;
+    prices[s.ticker] = nextPrice(prices[s.ticker], bias);
+    if (newsBias[s.ticker]) {
+      newsBias[s.ticker].steps--;
+      if (newsBias[s.ticker].steps <= 0) delete newsBias[s.ticker];
+    }
+    const h = history[s.ticker];
+    h.push(prices[s.ticker]);
+    if (h.length > HISTORY_LEN) h.shift();
+  });
+
+  STOCKS.forEach(s => {
+    const priceEl = document.getElementById('price-' + s.ticker);
+    const rowEl = document.getElementById('row-' + s.ticker);
+    const sparkEl = document.getElementById('spark-' + s.ticker);
+    const chgEl = document.getElementById('chg-' + s.ticker);
+    if (!priceEl) return;
+    const up = prices[s.ticker] >= prevPrices[s.ticker];
+    priceEl.textContent = '$' + fmt(prices[s.ticker]);
+    priceEl.className = 'price ' + (up ? 'up' : 'down');
+    rowEl.classList.add(up ? 'flash-up' : 'flash-down');
+    setTimeout(() => {
+      priceEl.className = 'price neutral';
+      rowEl.classList.remove('flash-up', 'flash-down');
+    }, 500);
+    if (sparkEl) drawSparkline(sparkEl, history[s.ticker]);
+    if (chgEl) {
+      const open = openPrices[s.ticker];
+      const chg = prices[s.ticker] - open;
+      const chgPct = ((chg / open) * 100).toFixed(2);
+      chgEl.textContent = (chg >= 0 ? '▲ ' : '▼ ') + Math.abs(chgPct) + '%';
+      chgEl.className = 'chg ' + (chg >= 0 ? 'up' : 'down');
+    }
+  });
+
+  updateTradePanel();
+  renderHoldings();
+  updateNetWorth();
+}
+
+function resetGame() {
+  if (!confirm('Reset your account? All progress will be lost.')) return;
+  cash = 10000;
+  portfolio = {};
+  avgCost = {};
+  logEntries = [];
+  newsBias = {};
+  tradeCount = 0;
+  document.getElementById('endOverlay').classList.remove('active');
+  STOCKS.forEach(s => {
+    prices[s.ticker] = s.price;
+    openPrices[s.ticker] = s.price;
+    history[s.ticker] = [s.price];
+  });
+  dismissNews();
+  renderTable();
+  updateTradePanel();
+  renderHoldings();
+  renderLog();
+  updateNetWorth();
+  startCountdown();
+  startGameTimer();
+}
+
+// ── Game timer functions ──
+function startGameTimer() {
+  gameSecondsLeft = GAME_DURATION;
+  gameOver = false;
+  updateGameTimerUI();
+  clearInterval(gameTimerHandle);
+  gameTimerHandle = setInterval(() => {
+    gameSecondsLeft--;
+    updateGameTimerUI();
+    if (gameSecondsLeft <= 0) {
+      clearInterval(gameTimerHandle);
+      endGame();
+    }
+  }, 1000);
+}
+
+function updateGameTimerUI() {
+  const mins = Math.floor(gameSecondsLeft / 60);
+  const secs = gameSecondsLeft % 60;
+  const display = mins + ':' + String(secs).padStart(2, '0');
+  const pct = (gameSecondsLeft / GAME_DURATION) * 100;
+  const isWarning = gameSecondsLeft <= 60;
+
+  const valEl = document.getElementById('gameTimerVal');
+  const fillEl = document.getElementById('gameTimerFill');
+  const stripEl = document.getElementById('gameTimerStrip');
+
+  valEl.textContent = display;
+  valEl.className = 'game-timer-val' + (isWarning ? ' warning' : '');
+  fillEl.style.width = pct + '%';
+  fillEl.className = 'game-timer-fill' + (isWarning ? ' warning' : '');
+  stripEl.className = 'game-timer-strip' + (isWarning ? ' warning' : '');
+}
+
+function endGame() {
+  gameOver = true;
+  dismissNews();
+  clearInterval(newsTimerHandle);
+
+  // Calculate final net worth (liquidate all positions at current prices)
+  let finalWorth = cash;
+  Object.entries(portfolio).forEach(([t, s]) => finalWorth += (prices[t] || 0) * s);
+  finalWorth = parseFloat(finalWorth.toFixed(2));
+
+  const pnlAmt = finalWorth - 10000;
+  const pnlPct = ((pnlAmt / 10000) * 100).toFixed(2);
+  const isProfit = pnlAmt >= 0;
+
+  // Determine rating
+  let icon, verdict;
+  const pct = parseFloat(pnlPct);
+  if (pct >= 20)      { icon = '🏆'; verdict = 'Outstanding! You crushed the market — a true trading prodigy.'; }
+  else if (pct >= 10) { icon = '🚀'; verdict = 'Excellent session! Strong returns and smart decisions.'; }
+  else if (pct >= 3)  { icon = '📈'; verdict = 'Solid performance! You beat most retail investors.'; }
+  else if (pct >= 0)  { icon = '⚖️';  verdict = 'You stayed in the green — a cautious but safe session.'; }
+  else if (pct >= -5) { icon = '📉'; verdict = 'Small loss — the market is unpredictable. Try again!'; }
+  else if (pct >= -15){ icon = '😬'; verdict = 'Rough session. Review your trades and adapt your strategy.'; }
+  else                { icon = '💸'; verdict = 'Ouch! Big losses this round. Watch the news next time!'; }
+
+  document.getElementById('endIcon').textContent = icon;
+  document.getElementById('endResult').textContent = '$' + fmt(finalWorth);
+  document.getElementById('endResult').className = 'end-result ' + (isProfit ? 'profit' : 'loss');
+  document.getElementById('endPct').textContent = (isProfit ? '+' : '') + pnlPct + '%';
+  document.getElementById('endPct').className = 'end-pct ' + (isProfit ? 'profit' : 'loss');
+  document.getElementById('endFinalVal').textContent = '$' + fmt(finalWorth);
+  document.getElementById('endPnlVal').textContent = (isProfit ? '+' : '') + '$' + fmt(Math.abs(pnlAmt));
+  document.getElementById('endPnlVal').style.color = isProfit ? 'var(--green2)' : 'var(--red2)';
+  document.getElementById('endTrades').textContent = tradeCount;
+  document.getElementById('endVerdict').textContent = verdict;
+
+  document.getElementById('endOverlay').classList.add('active');
+}
+
+document.getElementById('qtyInput').addEventListener('input', updateTradePanel);
+
+// ── Boot ──
+renderTable();
+updateTradePanel();
+renderHoldings();
+renderLog();
+updateNetWorth();
+startCountdown();
+startGameTimer();
+setInterval(tick, 3000); // 3 second ticks — beginner friendly
+</script>
+</body>
+</html>
